@@ -62,3 +62,43 @@ def print_table(a, b):
     for i, row in enumerate(table):
         label = a[i - 1] if i > 0 else " "
         print(f"{label:>2} " + " ".join(f"{cell:>5}" for cell in row))
+
+
+def suggest(query, k=5):
+    query = query.lower().strip()
+    ranked = []
+    for dish, orders in MENU.items():
+        ranked.append((edit_distance(query, dish), -orders, dish))
+    ranked.sort()
+    return [(dish, dist, -neg_orders) for dist, neg_orders, dish in ranked[:k]]
+
+
+def max_typos(query):
+    return max(1, len(query) // 4)
+
+
+def did_you_mean(query):
+    query = query.lower().strip()
+    if query in MENU:
+        return query, f"Showing results for {query}"
+    best = suggest(query, k=1)
+    if not best:
+        return None, "Search isn't working yet - finish suggest()!"
+    dish, dist, _ = best[0]
+    if dist <= max_typos(query):
+        return dish, f"Did you mean: {dish}?"
+    return None, f"No dishes found for '{query}'"
+
+
+if __name__ == "__main__":
+    print("Warm-up: fill in the table for 'cat' -> 'cut' on paper, then check it:\n")
+    print_table("cat", "cut")
+    print()
+    print("\nSearch the menu ('quit' to stop)")
+    while True:
+        query = input("\n> ")
+        if query.strip().lower() == "quit":
+            break
+        print(" ", did_you_mean(query)[1])
+        for dish, dist, orders in suggest(query, k=3):
+            print(f"    {dish:15} distance {dist:<4} ({orders} orders)")
